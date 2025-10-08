@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Gift Reveal — Motorworld Köln</title>
+  <meta name="description" content="Een AI-stijl cadeau-onthulling voor een bezoek aan Motorworld Köln." />
+  <style>
+    :root{
+      --bg:#0b0f14;        /* diep donkerblauw/zwart */
+      --panel:#0f1621;     /* paneel */
+      --panel-2:#0a1220;   
+      --text:#e6f1ff;
+      --muted:#8aa3c2;
+      --accent:#55d3ff;    /* cyaan */
+      --accent-2:#9d7dff;  /* paars */
+      --good:#57ffb0;      
+      --warn:#ffde59;
+      --danger:#ff6b6b;
+      --grid:rgba(255,255,255,.04);
+    }
+
+    @font-face {font-family: "JetBrains Mono"; src: local("JetBrains Mono"), local("JetBrainsMono"); font-display: swap;}
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1200px 600px at 70% -10%, rgba(85,211,255,.12), transparent 60%),
+                         radial-gradient(1000px 800px at -10% 110%, rgba(157,125,255,.15), transparent 60%),
+                         var(--bg);
+      color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      display:grid; place-items:center; padding:24px;
+      overflow-x:hidden;
+    }
+
+    .frame{width:min(920px, 100%); position:relative}
+
+    .chrome{
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:18px; overflow:hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+    }
+
+    .titlebar{display:flex; align-items:center; gap:10px; padding:10px 14px; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border-bottom:1px solid rgba(255,255,255,.08);}
+    .dot{width:12px; height:12px; border-radius:999px;}
+    .dot.red{background:#ff5f56} .dot.yellow{background:#ffbd2e} .dot.green{background:#27c93f}
+    .title{margin-left:6px; color:var(--muted); font-weight:600; letter-spacing:.3px}
+
+    .panel{display:grid; grid-template-columns: 1fr; gap:18px; padding:22px; background: linear-gradient(180deg, rgba(13,24,40,.5), rgba(10,18,32,.65)), repeating-linear-gradient(0deg, transparent 0 22px, rgba(255,255,255,.02) 22px 23px);}    
+
+    .terminal{
+      background:linear-gradient(180deg, rgba(0,0,0,.15), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:14px; padding:18px; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:14px; line-height:1.6; position:relative;
+      overflow:hidden;
+    }
+    .scanlines:before{content:""; position:absolute; inset:0; background: repeating-linear-gradient(180deg, rgba(255,255,255,.04) 0 2px, transparent 2px 4px); mix-blend-mode:soft-light; pointer-events:none}
+    .caret{display:inline-block; width:8px; background:var(--accent); margin-left:4px; animation:blink .9s steps(1) infinite}
+    @keyframes blink{50%{opacity:0}}
+
+    .grid{
+      display:grid; gap:14px; grid-template-columns: 1fr; 
+    }
+    @media(min-width:780px){
+      .grid{grid-template-columns: 1.2fr .8fr}
+    }
+
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:14px; padding:18px;
+    }
+
+    h1{font-size: clamp(28px, 3.3vw, 40px); margin:0 0 8px}
+    h2{font-size: clamp(20px, 2.4vw, 28px); margin:0 0 12px}
+    p{color:var(--muted); margin:8px 0}
+    .meta{display:grid; gap:10px; grid-template-columns: 1fr;}
+    .meta div{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px dashed rgba(255,255,255,.14); border-radius:12px; padding:12px}
+    .k{color:var(--accent)} .v{color:#d7ffe7}
+
+    .btns{display:flex; flex-wrap:wrap; gap:10px; margin-top:10px}
+    button, .a-btn{appearance:none; border:none; cursor:pointer; padding:12px 16px; border-radius:12px; font-weight:700; letter-spacing:.3px}
+    .primary{background:linear-gradient(90deg, var(--accent), var(--accent-2)); color:#00121b; box-shadow: 0 8px 24px rgba(85,211,255,.25)}
+    .ghost{background:transparent; color:var(--text); border:1px solid rgba(255,255,255,.20)}
+
+    .footer{color:var(--muted); font-size:12px; text-align:center; margin-top:14px}
+
+    /* Confetti canvas sits on top */
+    canvas#fx{position:fixed; inset:0; pointer-events:none}
+
+    .tag{display:inline-block; padding:4px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.16); color:var(--accent); background:rgba(85,211,255,.08); font-family: "JetBrains Mono", ui-monospace, monospace; font-size:12px}
+    .sep{height:1px; background:linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent); margin:14px 0}
+      .qrWrap{display:flex; flex-direction:column; align-items:center; gap:12px}
+    .qrWrap img{width:min(280px, 70vw); aspect-ratio:1/1; image-rendering:pixelated; border-radius:12px; border:1px solid rgba(255,255,255,.12); background:#fff}
+    .small{font-size:12px; color:var(--muted)}
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+  <main class="frame">
+    <div class="chrome">
+      <div class="titlebar">
+        <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+        <div class="title">AI Gift Reveal — Motorworld Köln</div>
+      </div>
+      <section class="panel">
+        <div class="terminal scanlines" id="term" aria-live="polite" aria-label="AI terminal output">
+          <code id="termLines"></code><span class="caret" aria-hidden="true">&nbsp;</span>
+        </div>
+
+        <div class="grid">
+          <section class="card">
+            <h1 id="greet">Gefeliciteerd, Geert Zaal!</h1>
+            <p>Je hebt een <span class="tag">Real‑World Experience</span> ontgrendeld die innovatie, power en design combineert.</p>
+            <div class="sep"></div>
+            <h2>🏍️ Jouw missie: Motorworld Köln</h2>
+            <p>Een tempel van klassieke motoren, moderne wonderen en pure mechanische schoonheid — waar technologie emotie ontmoet.</p>
+            <div class="meta" role="list">
+              <div role="listitem"><strong class="k">🧑‍🚀 Naam</strong><div class="v" id="naam">Geert Zaal</div></div>
+              <div role="listitem"><strong class="k">🗓️ Datum</strong><div class="v" id="datum">5 t/m 7 december 2025</div></div>
+              <div role="listitem"><strong class="k">📍 Locatie</strong><div class="v">Motorworld Köln</div></div>
+              <div role="listitem"><strong class="k">🎟️ Toegang</strong><div class="v">VIP Guest (a.k.a. birthday hero)</div></div>
+            </div>
+            <div class="btns">
+              <button class="primary" id="accept">Accept mission</button>
+              <button class="ghost" id="print">Print / Bewaar als PDF</button>
+            </div>
+            <p class="footer">Tip: voeg <code>?name=JouwNaam&date=2025-10-12</code> toe aan de URL om naam en datum automatisch in te vullen.</p>
+          </section>
+
+          <section class="card">
+            <h2>ℹ️ Details</h2>
+            <p>Geen code nodig om deze ervaring te genieten. Kom gewoon opdagen, relax en laat de motoren (en misschien een paar neuronen) ronken. ⚙️🔥</p>
+            <ul>
+              <li>Neem je camera mee 📸</li>
+              <li>Comfortabele schoenen 👟</li>
+              <li>Optioneel: oordopjes 🔊</li>
+            </ul>
+          </section>
+
+          <section class="card">
+            <h2>🔳 QR‑code</h2>
+            <p>Scan voor de digitale onthulling. Je kunt via de URL‑parameter <code>?url=...</code> een eigen link instellen (bijv. naar een gehoste versie van deze pagina).</p>
+            <div class="qrWrap">
+              <img id="qr" alt="QR-code voor AI Gift Reveal" src=""/>
+              <div class="btns">
+                <button class="primary" id="downloadQR">Download QR</button>
+                <button class="ghost" id="copyLink">Kopieer link</button>
+              </div>
+              <div class="small" id="qrNote"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // ——— URL Params -> Naam / Datum ———
+    const params = new URLSearchParams(location.search);
+    const toTitleCase = s => s.replace(/\b\w/g, c => c.toUpperCase());
+    const defaultName = 'Geert Zaal';
+    const defaultDate = '5 t/m 7 december 2025';
+    const naam = params.get('name') || params.get('naam') || defaultName;
+    const datum = params.get('date') || params.get('datum') || defaultDate;
+
+    if(naam){
+      document.getElementById('naam').textContent = toTitleCase(naam.replace(/[-_]/g,' '));
+      document.getElementById('greet').textContent = `Gefeliciteerd, ${toTitleCase(naam)}!`;
+    }
+    if(datum){
+      document.getElementById('datum').textContent = datum;
+    }
+
+    // ——— Terminal typewriter ———
+    const lines = [
+      '> Initializing system...',
+      '> Running script: gift_reveal_v1.0',
+      `> Processing user profile: ${naam ? toTitleCase(naam) : '[Naam]'}`,
+      '> Detecting preferences: \uD83D\uDE80 speed, \uD83E\uDD16 AI, \uD83C\uDFCD\uFE0F adrenaline',
+      '> Status: Match found \u2705',
+      '',
+      '>> Generating excitement... 98% complete...',
+      '>> System message: Bring your curiosity, your camera, and maybe some earplugs. \uD83D\uDD0A',
+      '>> Experience level: Unlocked \uD83D\uDD13'
+    ];
+
+    const term = document.getElementById('termLines');
+    let li = 0, ci = 0;
+    function typeNext(){
+      if(li >= lines.length) return;
+      const current = lines[li];
+      if(ci <= current.length){
+        term.innerHTML = term.innerHTML.replace(/<span class="nl"><\/span>$/, '');
+        term.innerHTML += current.substring(ci, ci+1) || '';
+        ci++;
+        setTimeout(typeNext, 15 + Math.random()*35);
+      } else {
+        term.innerHTML += '<br/><span class="nl"></span>';
+        li++; ci = 0;
+        setTimeout(typeNext, 220);
+      }
+    }
+    setTimeout(typeNext, 400);
+
+    // ——— QR generator (via externe API) ———
+    const urlParam = params.get('url');
+    const looksLikeHttp = v => /^https?:\/\//i.test(v||'');
+    const hosted = /^https?:/i.test(location.protocol);
+    const defaultLink = hosted ? location.href : '';
+    const qrData = urlParam || defaultLink || `AI Gift Reveal — Motorworld Köln
+Naam: ${toTitleCase(naam)}
+Datum: ${datum}
+Locatie: Motorworld Köln`;
+
+    const qrImg = document.getElementById('qr');
+    const note = document.getElementById('qrNote');
+    function setQR(){
+      const api = 'https://api.qrserver.com/v1/create-qr-code/';
+      const size = '512x512';
+      const src = `${api}?size=${size}&data=${encodeURIComponent(qrData)}&margin=0&qzone=0`;
+      qrImg.src = src;
+      if(looksLikeHttp(qrData)){
+        note.textContent = `Link: ${qrData}`;
+      } else {
+        note.textContent = 'QR bevat tekst met de cadeaugegevens (werkt ook offline).';
+      }
+    }
+    setQR();
+
+    document.getElementById('downloadQR').addEventListener('click', ()=>{
+      const a = document.createElement('a');
+      a.href = qrImg.src; a.download = 'motorworld-qr.png'; a.click();
+    });
+    document.getElementById('copyLink').addEventListener('click', async ()=>{
+      try{
+        if(looksLikeHttp(qrData)){
+          await navigator.clipboard.writeText(qrData);
+        } else {
+          await navigator.clipboard.writeText('Tip: voeg ?url=JOUW_LINK toe aan de pagina-URL om de QR naar een link te laten wijzen.');
+        }
+        launchConfetti();
+      }catch(e){ console.warn(e); }
+    });
+
+    // ——— Confetti (vanilla) ———
+    const canvas = document.getElementById('fx');
+    const ctx = canvas.getContext('2d');
+    let W, H; function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; } resize();
+    addEventListener('resize', resize);
+
+    const colors = ['#55d3ff','#9d7dff','#57ffb0','#ffde59','#ff6b6b'];
+    function Confetti(){
+      this.reset();
+    }
+    Confetti.prototype.reset = function(){
+      this.x = Math.random()*W;
+      this.y = -10 - Math.random()*H*0.2;
+      this.w = 4 + Math.random()*6;
+      this.h = 8 + Math.random()*10;
+      this.s = 1 + Math.random()*3; // speed
+      this.a = Math.random()*Math.PI*2;
+      this.va = (Math.random()-.5)*0.2;
+      this.c = colors[(Math.random()*colors.length)|0];
+    }
+
+    let confetti = [];
+    function launchConfetti(){
+      confetti = new Array(220).fill(0).map(()=> new Confetti());
+      t0 = performance.now();
+      loop();
+      setTimeout(()=> confetti = [], 5000);
+    }
+
+    let raf, t0=0; 
+    function loop(){
+      ctx.clearRect(0,0,W,H);
+      for(const p of confetti){
+        p.y += p.s*2; p.x += Math.sin(p.a)*1.5; p.a += p.va; 
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+        if(p.y > H+20) p.reset();
+      }
+      if(confetti.length) raf = requestAnimationFrame(loop);
+    }
+
+    // ——— Buttons ———
+    document.getElementById('accept').addEventListener('click', ()=>{
+      launchConfetti();
+      // subtle vibration on mobile
+      if(navigator.vibrate) navigator.vibrate([20, 30, 20]);
+    });
+    document.getElementById('print').addEventListener('click', ()=> window.print());
+  </script>
+</body>
+</html>
